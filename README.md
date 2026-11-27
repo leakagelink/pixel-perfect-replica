@@ -14,11 +14,11 @@ Continue developing this project in the [Lovable editor](https://lovable.dev/pro
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
 npm i
 npm run dev
 ```
+
+The catalogue, accounts, watchlist, playback rights, and studio workspace are stored in `data/kathayan.db`. The first launch creates a founder account and writes the password to `data/local-access.txt`. That file is not committed.
+
+Sign in at `/login`, then open `/admin` for the editorial desk. Premium films stay locked until a plan is granted there. Google Play, DRM, and push keys are read from environment variables and are not stored in source. See `.env.example`.

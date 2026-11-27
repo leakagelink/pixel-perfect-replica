@@ -1,5 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
-import { Link, useLocation } from "@tanstack/react-router";
+import { useState, type ReactNode } from "react";
+import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import {
   Bell,
   Search,
@@ -13,31 +13,32 @@ import {
   Play,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { toggleSaved, type Title } from "@/lib/catalogue";
-const PrototypeContext = createContext<{
-  saved: string[];
-  toggle: (id: string) => void;
-  profile: string;
-  setProfile: (name: string) => void;
-}>({ saved: [], toggle: () => {}, profile: "Ananya", setProfile: () => {} });
-export const usePrototype = () => useContext(PrototypeContext);
-export function PrototypeProvider({ children }: { children: ReactNode }) {
-  const [lists, setLists] = useState<Record<string, string[]>>({});
-  const [profile, setProfile] = useState("Ananya");
-  const saved = lists[profile] ?? [];
-  return (
-    <PrototypeContext.Provider
-      value={{
-        saved,
-        toggle: (id) =>
-          setLists((old) => ({ ...old, [profile]: toggleSaved(old[profile] ?? [], id) })),
-        profile,
-        setProfile,
-      }}
-    >
-      {children}
-    </PrototypeContext.Provider>
-  );
+import type { Title } from "@/lib/catalogue";
+import { switchProfile, toggleSavedTitle } from "@/lib/backend";
+import { useApp } from "@/lib/use-app";
+export function usePrototype() {
+  const app = useApp();
+  const router = useRouter();
+  return {
+    saved: app.savedIds,
+    profile: app.profile?.name ?? "",
+    profiles: app.profiles,
+    user: app.user,
+    subscription: app.subscription,
+    notifications: app.notifications,
+    toggle: async (id: string) => {
+      const result = await toggleSavedTitle({ data: { titleId: id } });
+      if (!result.ok && result.error === "auth") {
+        await router.navigate({ to: "/login" });
+        return;
+      }
+      await router.invalidate();
+    },
+    setProfile: async (profileId: string) => {
+      await switchProfile({ data: { profileId } });
+      await router.invalidate();
+    },
+  };
 }
 const nav = [
   { label: "Home", to: "/" },
@@ -49,8 +50,8 @@ const nav = [
 ] as const;
 export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
-  const { profile } = usePrototype();
-  const [notifications, setNotifications] = useState(false);
+  const { profile, user, notifications } = usePrototype();
+  const [notificationsOpen, setNotifications] = useState(false);
   if (location.pathname === "/admin") return <>{children}</>;
   return (
     <div className="app-shell">
@@ -96,21 +97,30 @@ export function AppShell({ children }: { children: ReactNode }) {
             size="icon"
             title="Notifications"
             aria-label="Notifications"
-            aria-expanded={notifications}
-            onClick={() => setNotifications(!notifications)}
+            aria-expanded={notificationsOpen}
+            onClick={() => setNotifications(!notificationsOpen)}
           >
             <Bell size={17} />
           </Button>
-          <Button asChild variant="icon" className="avatar" title="Profile">
-            <Link to="/profile" aria-label="Profile">
-              {profile.charAt(0)}
+          <Button asChild variant="icon" className="avatar" title={user ? profile : "Sign in"}>
+            <Link to={user ? "/profile" : "/login"} aria-label={user ? "Profile" : "Sign in"}>
+              {user ? profile.charAt(0) : <UserRound size={16} />}
             </Link>
           </Button>
         </div>
-        {notifications && (
+        {notificationsOpen && (
           <div className="notification-popover">
-            <h3>You're all caught up</h3>
-            <p>No new notifications.</p>
+            <h3>{notifications.length ? "From the studio" : "You're all caught up"}</h3>
+            {notifications.length ? (
+              notifications.map((item) => (
+                <p key={item.id}>
+                  <strong>{item.title}. </strong>
+                  {item.body}
+                </p>
+              ))
+            ) : (
+              <p>No new notifications.</p>
+            )}
             <Button variant="glass" onClick={() => setNotifications(false)}>
               Close
             </Button>
@@ -120,7 +130,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main>{children}</main>
       <footer className="site-footer">
         <span>Drishvaya Studios · Vermaverse (OPC) Private Limited</span>
-        <span>Sample catalogue · Design prototype</span>
+        <span>Catalogue from the studio database</span>
         <Link to="/admin" className="section-link">Studio workspace <ArrowRight size={12} /></Link>
       </footer>
       <nav className="bottom-nav" aria-label="Mobile navigation">
@@ -148,7 +158,7 @@ export function SaveButton({ id }: { id: string }) {
   const { saved, toggle } = usePrototype();
   const selected = saved.includes(id);
   return (
-    <Button variant="glass" onClick={() => toggle(id)} aria-pressed={selected}>
+    <Button variant="glass" onClick={() => void toggle(id)} aria-pressed={selected}>
       {selected ? <Check size={15} /> : <Plus size={15} />} {selected ? "In My List" : "My List"}
     </Button>
   );

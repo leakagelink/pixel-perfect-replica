@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useRouter } from "@tanstack/react-router";
 import {
   LayoutDashboard,
   Library,
@@ -23,9 +23,26 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { allTitles, notes, type Title } from "@/lib/catalogue";
+import type { Title } from "@/lib/catalogue";
+import { approvePlan, removeCatalogueTitle, saveCatalogueTitle, sendStudioNote } from "@/lib/backend";
 import { EmptyState } from "./shell";
-type Row = Title & { status: "Published" | "Draft" | "In review" };
+type Row = Title & {
+  status: string;
+  access: "free" | "premium";
+  rightsHolder: string;
+  rightsReference: string;
+  rightsStatus: "pending" | "verified" | "rejected";
+};
+export type AdminData = {
+  viewer: { name: string; role: string } | null;
+  titles: Row[];
+  notes: { id: string; title: string; label: string; description: string }[];
+  users: { id: string; name: string; email: string; role: string; plan: string }[];
+  pendingPlans: { id: string; email: string; plan: string }[];
+  audit: { id: string; action: string; detail: string; created_at: string }[];
+  receipts: { id: string; email: string; product_id: string; status: string }[];
+  tickets: { id: string; email: string; message: string; status: string }[];
+};
 const tabs = [
   { name: "Overview", Icon: LayoutDashboard },
   { name: "Catalogue", Icon: Library },
@@ -33,15 +50,12 @@ const tabs = [
   { name: "Profiles", Icon: Users },
   { name: "Settings", Icon: Settings },
 ];
-export function AdminPage() {
+export function AdminPage({ data }: { data: AdminData }) {
+  const router = useRouter();
   const [tab, setTab] = useState("Overview");
   const [menu, setMenu] = useState(false);
-  const [rows, setRows] = useState<Row[]>(
-    allTitles.map((t, i) => ({
-      ...t,
-      status: i % 7 === 0 ? "In review" : i % 5 === 0 ? "Draft" : "Published",
-    })),
-  );
+  const [rows, setRows] = useState<Row[]>(data.titles);
+  useEffect(() => setRows(data.titles), [data.titles]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All");
   const [page, setPage] = useState(1);
@@ -51,6 +65,12 @@ export function AdminPage() {
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<Row["status"]>("Draft");
   const [kind, setKind] = useState<Title["kind"]>("Documentary");
+  const [category, setCategory] = useState("History");
+  const [access, setAccess] = useState<Row["access"]>("premium");
+  const [rightsHolder, setRightsHolder] = useState("");
+  const [rightsReference, setRightsReference] = useState("");
+  const [rightsStatus, setRightsStatus] = useState<Row["rightsStatus"]>("pending");
+  const [streamUrl, setStreamUrl] = useState("");
   const [remove, setRemove] = useState<Row | null>(null);
   const [notice, setNotice] = useState("");
   const [compact, setCompact] = useState(false);
@@ -74,26 +94,38 @@ export function AdminPage() {
     setDescription(row?.description ?? "");
     setStatus(row?.status ?? "Draft");
     setKind(row?.kind ?? "Documentary");
+    setCategory(row?.category ?? "History");
+    setAccess(row?.access ?? "premium");
+    setRightsHolder(row?.rightsHolder ?? "");
+    setRightsReference(row?.rightsReference ?? "");
+    setRightsStatus(row?.rightsStatus ?? "pending");
+    setStreamUrl("");
   };
-  const save = () => {
+  const save = async () => {
     if (!title.trim()) return;
-    if (editing)
-      setRows((old) =>
-        old.map((r) =>
-          r.id === editing.id ? { ...r, title: title.trim(), description, status, kind } : r,
-        ),
-      );
-    else {
-      const first = allTitles[0];
-      if (!first) return;
-      setRows((old) => [
-        { ...first, id: `sample-${Date.now()}`, title: title.trim(), description, status, kind },
-        ...old,
-      ]);
+    const result = await saveCatalogueTitle({
+      data: {
+        id: editing?.id,
+        title: title.trim(),
+        description,
+        kind,
+        category,
+        status,
+        access,
+        rightsHolder,
+        rightsReference,
+        rightsStatus,
+        streamUrl,
+      },
+    });
+    if (!result.ok) {
+      setNotice(result.error);
+      return;
     }
-    setNotice("Sample catalogue updated for this session.");
+    setNotice("Catalogue saved to the studio database.");
     setEditing(null);
     setCreating(false);
+    await router.invalidate();
   };
   const exportRows = () => {
     const text = [
@@ -110,7 +142,7 @@ export function AdminPage() {
     a.download = "kathayan-sample-catalogue.csv";
     a.click();
     URL.revokeObjectURL(url);
-    setNotice("Sample catalogue exported.");
+    setNotice("Catalogue exported.");
   };
   const chooseTab = (name: string) => {
     setTab(name);
@@ -229,7 +261,7 @@ export function AdminPage() {
           </span>
           <div>
             <strong>Studio workspace</strong>
-            <span>Design prototype</span>
+            <span>{data.viewer?.role ?? "desk"}</span>
           </div>
         </div>
         <nav aria-label="Admin navigation">
@@ -256,7 +288,7 @@ export function AdminPage() {
           <div className="meta">
             Drishvaya Studios
             <br />
-            Sample workspace · No live data
+            Changes are written to the catalogue database.
           </div>
         </div>
       </aside>
@@ -282,8 +314,8 @@ export function AdminPage() {
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-3">
-            <span className="admin-demo-badge">Sample data</span>
-            <span className="avatar flex items-center justify-center">D</span>
+            <span className="admin-demo-badge">{data.viewer?.role ?? "desk"}</span>
+            <span className="avatar flex items-center justify-center">{data.viewer?.name.charAt(0) ?? "K"}</span>
           </div>
         </header>
         <div className="admin-content">
@@ -338,7 +370,7 @@ export function AdminPage() {
                   {
                     label: "Published",
                     value: rows.filter((r) => r.status === "Published").length,
-                    detail: "Sample published stories",
+                    detail: "Visible on KATHAYAN",
                     Icon: Check,
                   },
                   {
@@ -349,7 +381,7 @@ export function AdminPage() {
                   },
                   {
                     label: "Knowledge notes",
-                    value: notes.length,
+                    value: data.notes.length,
                     detail: "Research, field & citation",
                     Icon: Library,
                   },
@@ -368,7 +400,7 @@ export function AdminPage() {
                 <section>
                   <div className="section-header">
                     <h2>Collection mix</h2>
-                    <span className="meta">Sample catalogue</span>
+                    <span className="meta">Live catalogue</span>
                   </div>
                   {["History", "Knowledge", "Nature", "Society"].map((cat) => {
                     const count = rows.filter((r) => r.category === cat).length;
@@ -464,7 +496,7 @@ export function AdminPage() {
           )}
           {tab === "Knowledge Notes" && (
             <div className="catalogue-grid">
-              {notes.map((note) => (
+              {data.notes.map((note) => (
                 <article className="media-card note-card" key={note.id}>
                   <div className="eyebrow">{note.label}</div>
                   <h3>{note.title}</h3>
@@ -483,24 +515,63 @@ export function AdminPage() {
           {tab === "Profiles" && (
             <>
               <div className="admin-profiles">
-                {[
-                  { name: "Ananya", role: "Viewer profile" },
-                  { name: "Arjun", role: "Viewer profile" },
-                  { name: "Family", role: "Shared profile" },
-                ].map(({ name, role }) => (
-                  <article className="admin-profile-row" key={name}>
-                    <span className="admin-profile-avatar">{name.charAt(0)}</span>
+                {data.users.map((account) => (
+                  <article className="admin-profile-row" key={account.id}>
+                    <span className="admin-profile-avatar">{account.name.charAt(0)}</span>
                     <div>
-                      <h3>{name}</h3>
-                      <p className="meta">{role}</p>
+                      <h3>{account.name}</h3>
+                      <p className="meta">
+                        {account.email} · {account.role} · {account.plan}
+                      </p>
                     </div>
-                    <span className="admin-demo-badge">Sample</span>
                   </article>
                 ))}
               </div>
-              <p className="meta mt-5">
-                These are sample viewing profiles, not registered accounts.
-              </p>
+              <div className="mt-6">
+                <h2 className="text-lg mb-3">Pending plans</h2>
+                {data.pendingPlans.length ? (
+                  data.pendingPlans.map((request) => (
+                    <article className="admin-profile-row" key={request.id}>
+                      <div>
+                        <h3>{request.plan}</h3>
+                        <p className="meta">{request.email}</p>
+                      </div>
+                      <Button
+                        variant="cinema"
+                        onClick={async () => {
+                          const result = await approvePlan({ data: { subscriptionId: request.id } });
+                          setNotice(result.ok ? "Plan granted." : result.error);
+                          if (result.ok) await router.invalidate();
+                        }}
+                      >
+                        Grant
+                      </Button>
+                    </article>
+                  ))
+                ) : (
+                  <p className="meta">No pending subscription requests.</p>
+                )}
+              </div>
+              {data.receipts.length > 0 && (
+                <div className="mt-6">
+                  <h2 className="text-lg mb-3">Billing receipts</h2>
+                  {data.receipts.map((receipt) => (
+                    <p className="meta" key={receipt.id}>
+                      {receipt.email} · {receipt.product_id} · {receipt.status}
+                    </p>
+                  ))}
+                </div>
+              )}
+              {data.tickets.length > 0 && (
+                <div className="mt-6">
+                  <h2 className="text-lg mb-3">Support</h2>
+                  {data.tickets.map((ticket) => (
+                    <p className="meta" key={ticket.id}>
+                      {ticket.email}: {ticket.message}
+                    </p>
+                  ))}
+                </div>
+              )}
             </>
           )}
           {tab === "Settings" && (
@@ -534,14 +605,47 @@ export function AdminPage() {
               </Button>
               {settingsSaved && (
                 <p className="meta mt-4" role="status">
-                  Preferences saved for this session.
+                  Display preference kept in this browser session.
                 </p>
               )}
+              <form
+                className="admin-editor-form mt-6"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  const form = new FormData(event.currentTarget);
+                  const result = await sendStudioNote({
+                    data: { title: String(form.get("title") ?? ""), body: String(form.get("body") ?? "") },
+                  });
+                  setNotice(result.ok ? result.message : result.error);
+                  if (result.ok) event.currentTarget.reset();
+                }}
+              >
+                <h3>In-app notice</h3>
+                <label>
+                  Title
+                  <input name="title" aria-label="Notice title" />
+                </label>
+                <label>
+                  Message
+                  <textarea name="body" aria-label="Notice message" rows={2} />
+                </label>
+                <Button variant="glass" type="submit">
+                  Queue notice
+                </Button>
+              </form>
+              <div className="mt-6">
+                <h3 className="mb-3">Audit log</h3>
+                {data.audit.map((entry) => (
+                  <p className="meta" key={entry.id}>
+                    {entry.created_at.slice(0, 16).replace("T", " ")} · {entry.action} · {entry.detail}
+                  </p>
+                ))}
+              </div>
             </section>
           )}
           <footer className="admin-footer">
             Drishvaya Studios · Vermaverse (OPC) Private Limited
-            <span>Sample workspace · Changes are session-only</span>
+            <span>Owned by Vermaverse (OPC) Private Limited</span>
           </footer>
         </div>
       </div>
@@ -555,13 +659,13 @@ export function AdminPage() {
         }}
       >
         <DialogContent className="admin-editor-dialog">
-          <DialogTitle>{editing ? "Edit sample title" : "Add sample title"}</DialogTitle>
-          <DialogDescription>Changes apply only to this sample admin workspace.</DialogDescription>
+          <DialogTitle>{editing ? "Edit title" : "Add title"}</DialogTitle>
+          <DialogDescription>Publishing requires verified rights unless the founder records an override.</DialogDescription>
           <form
             className="admin-editor-form"
             onSubmit={(e) => {
               e.preventDefault();
-              save();
+              void save();
             }}
           >
             <label>
@@ -601,14 +705,49 @@ export function AdminPage() {
                 <select
                   aria-label="Title status"
                   value={status}
-                  onChange={(e) => setStatus(e.target.value as Row["status"])}
+                  onChange={(e) => setStatus(e.target.value)}
                 >
                   {["Draft", "In review", "Published"].map((s) => (
                     <option key={s}>{s}</option>
                   ))}
                 </select>
               </label>
+              <label>
+                Category
+                <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
+                  {["History", "Knowledge", "Nature", "Society"].map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Access
+                <select aria-label="Access" value={access} onChange={(e) => setAccess(e.target.value as Row["access"])}>
+                  <option value="free">Free</option>
+                  <option value="premium">Premium</option>
+                </select>
+              </label>
+              <label>
+                Rights status
+                <select aria-label="Rights status" value={rightsStatus} onChange={(e) => setRightsStatus(e.target.value as Row["rightsStatus"])}>
+                  <option value="pending">Pending</option>
+                  <option value="verified">Verified</option>
+                  <option value="rejected">Rejected</option>
+                </select>
+              </label>
+              <label>
+                Rights holder
+                <input aria-label="Rights holder" value={rightsHolder} onChange={(e) => setRightsHolder(e.target.value)} />
+              </label>
             </div>
+            <label>
+              Rights reference
+              <input aria-label="Rights reference" value={rightsReference} onChange={(e) => setRightsReference(e.target.value)} />
+            </label>
+            <label>
+              HLS master URL
+              <input aria-label="HLS master URL" value={streamUrl} onChange={(e) => setStreamUrl(e.target.value)} placeholder="https://…" />
+            </label>
             <div className="flex justify-end gap-3 mt-3">
               <Button
                 variant="glass"
@@ -635,9 +774,7 @@ export function AdminPage() {
       >
         <DialogContent>
           <DialogTitle>Delete {remove?.title}?</DialogTitle>
-          <DialogDescription>
-            This removes the title from the sample workspace for this session only.
-          </DialogDescription>
+          <DialogDescription>This archives the title. It leaves the public catalogue.</DialogDescription>
           <div className="flex justify-end gap-3">
             <Button variant="glass" onClick={() => setRemove(null)}>
               Cancel
@@ -645,9 +782,12 @@ export function AdminPage() {
             <Button
               variant="cinema"
               onClick={() => {
-                if (remove) setRows((old) => old.filter((r) => r.id !== remove.id));
-                setRemove(null);
-                setNotice("Sample title removed.");
+                if (!remove) return;
+                void removeCatalogueTitle({ data: { id: remove.id } }).then(async (result) => {
+                  setNotice(result.ok ? "Title archived." : result.error);
+                  setRemove(null);
+                  if (result.ok) await router.invalidate();
+                });
               }}
             >
               Delete title

@@ -15,4 +15,6 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  // Node server for MilesWeb / a VPS. Lovable's own cloud build still pins its preset.
+  nitro: { preset: "node-server" },
 });

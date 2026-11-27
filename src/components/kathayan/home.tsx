@@ -13,17 +13,10 @@ import {
   Mountain,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  heroes,
-  flagships,
-  originals,
-  collections,
-  notes,
-  titles,
-  findTitle,
-} from "@/lib/catalogue";
+import { useCatalogue } from "@/lib/use-app";
 import { SaveButton, WatchButton, TitleCard } from "./shell";
 export function NoteRail() {
+  const { notes } = useCatalogue();
   return (
     <div className="rail five">
       {notes.map((note) => (
@@ -45,6 +38,7 @@ export function NoteRail() {
   );
 }
 export function FlagshipCards() {
+  const { flagships } = useCatalogue();
   return (
     <>
       {flagships.map((item) => (
@@ -91,12 +85,21 @@ function Section({
     </section>
   );
 }
+function flagshipStarts(findTitle: (id: string) => { id: string; title: string; image: string } | undefined) {
+  return ["nalanda", "bharat", "high-himalaya"].flatMap((id) => {
+    const item = findTitle(id);
+    return item
+      ? [{ id: item.id, title: item.title, image: item.image, episode: 1, season: 1, minutesLeft: 0, progress: 0 }]
+      : [];
+  });
+}
 export function HomePage() {
+  const { heroes, originals, collections, titles, continueWatching, recommended, findTitle } = useCatalogue();
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   useEffect(() => {
     if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = setInterval(() => setSlide((i) => (i + 1) % heroes.length), 9000);
+    const timer = setInterval(() => setSlide((i) => (i + 1) % Math.max(heroes.length, 1)), 9000);
     return () => clearInterval(timer);
   }, [paused]);
   const hero = heroes[slide] ?? heroes[0];
@@ -146,14 +149,14 @@ export function HomePage() {
           </div>
           <div className="hero-index">
             <span>
-              0{slide + 1} <span className="opacity-50">/ 03</span>
+              0{slide + 1} <span className="opacity-50">/ 0{heroes.length}</span>
             </span>
             <Button
               variant="icon"
               size="icon"
               aria-label="Previous featured story"
               title="Previous"
-              onClick={() => setSlide((i) => (i + 2) % 3)}
+              onClick={() => setSlide((i) => (i + heroes.length - 1) % heroes.length)}
             >
               <ChevronLeft size={15} />
             </Button>
@@ -162,43 +165,47 @@ export function HomePage() {
               size="icon"
               aria-label="Next featured story"
               title="Next"
-              onClick={() => setSlide((i) => (i + 1) % 3)}
+              onClick={() => setSlide((i) => (i + 1) % heroes.length)}
             >
               <ChevronRight size={15} />
             </Button>
           </div>
         </div>
       </section>
-      <Section title="Continue Watching">
+      <Section title={continueWatching.length ? "Continue Watching" : "Start here"}>
         <div className="rail">
-          {["ashoka", "the-marathas", "high-himalaya"].map((id) => {
-            const item = findTitle(id);
-            return item ? (
-              <Link
-                key={id}
-                to="/watch/$id"
-                params={{ id }}
-                search={{ episode: 2, season: 1, trailer: false }}
-                className="media-card continue-card"
-              >
-                <img src={item.image} alt={item.title} loading="lazy" />
-                <div className="card-body">
-                  <div className="continue-body">
-                    <div>
-                      <h3 className="card-title">{item.title}</h3>
-                      <div className="meta">S1 E2 · 28 min left</div>
+          {(continueWatching.length
+            ? continueWatching
+            : flagshipStarts(findTitle)
+          ).map((item) => (
+            <Link
+              key={`${item.id}-${item.episode}`}
+              to="/watch/$id"
+              params={{ id: item.id }}
+              search={{ episode: item.episode, season: item.season, trailer: false }}
+              className="media-card continue-card"
+            >
+              <img src={item.image} alt={item.title} loading="lazy" />
+              <div className="card-body">
+                <div className="continue-body">
+                  <div>
+                    <h3 className="card-title">{item.title}</h3>
+                    <div className="meta">
+                      {continueWatching.length
+                        ? `S${item.season} E${item.episode} · ${item.minutesLeft} min left`
+                        : "Start from the beginning"}
                     </div>
-                    <span className="round-play">
-                      <Play size={11} fill="currentColor" />
-                    </span>
                   </div>
-                  <div className="progress">
-                    <div className="progress-fill" />
-                  </div>
+                  <span className="round-play">
+                    <Play size={11} fill="currentColor" />
+                  </span>
                 </div>
-              </Link>
-            ) : null;
-          })}
+                <div className="progress">
+                  <div className="progress-fill" style={{ width: `${item.progress}%` }} />
+                </div>
+              </div>
+            </Link>
+          ))}
         </div>
       </Section>
       <Section title="Flagship Series" to="/series">
@@ -206,6 +213,15 @@ export function HomePage() {
           <FlagshipCards />
         </div>
       </Section>
+      {recommended.length > 0 && (
+        <Section title="Recommended for you">
+          <div className="rail six">
+            {recommended.map((item) => (
+              <TitleCard key={item.id} item={item} />
+            ))}
+          </div>
+        </Section>
+      )}
       <Section title="KATHAYAN Originals" to="/films">
         <div className="rail six">
           {originals.map((item) => (

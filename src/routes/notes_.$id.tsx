@@ -1,10 +1,11 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { NoteDetailPage } from "@/components/kathayan/detail";
 import { PageSkeleton } from "@/components/kathayan/shell";
-import { notes, pageHead } from "@/lib/catalogue";
+import { pageHead } from "@/lib/catalogue";
+import type { AppState } from "@/lib/app-types";
 export const Route = createFileRoute("/notes_/$id")({
-  loader: ({ params }) => {
-    const note = notes.find((n) => n.id === params.id);
+  loader: ({ params, context }) => {
+    const note = (context as { app: AppState }).app.notes.find((item) => item.id === params.id);
     if (!note) throw notFound();
     return note;
   },

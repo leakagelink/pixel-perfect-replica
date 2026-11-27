@@ -2,10 +2,11 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Play, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { findTitle, episodesFor, notes } from "@/lib/catalogue";
+import { useCatalogue } from "@/lib/use-app";
 import { SaveButton, WatchButton, EmptyState } from "./shell";
 import { NoteRail } from "./home";
 export function EpisodeRows({ id, season = 1 }: { id: string; season?: number }) {
+  const { episodesFor } = useCatalogue();
   return (
     <div>
       {episodesFor(id, season).map((ep) => (
@@ -31,6 +32,7 @@ export function EpisodeRows({ id, season = 1 }: { id: string; season?: number })
   );
 }
 export function DetailPage({ id, series = false }: { id: string; series?: boolean }) {
+  const { findTitle } = useCatalogue();
   const title = findTitle(id);
   const [season, setSeason] = useState(1);
   if (!title)
@@ -54,13 +56,7 @@ export function DetailPage({ id, series = false }: { id: string; series?: boolea
             {title.year} · {title.kind} · {title.duration} <span className="mx-2">|</span> Hindi ·
             English
           </div>
-          <p className="detail-synopsis">
-            {id === "nalanda"
-              ? "Journey through the courtyards of Nalanda, where scholars gathered from across Asia. Explore the architecture, ideas, and enduring legacy of one of the ancient world’s great centres of learning."
-              : id === "bharat"
-                ? "Trace the making of a civilisation through its landscapes, people, and ideas. From early settlements to kingdoms and crossroads, BHARAT examines the forces that shaped the subcontinent."
-                : `${title.description} A documentary journey through the places, people, and ideas that give this story its meaning.`}
-          </p>
+          <p className="detail-synopsis">{title.synopsis || title.description}</p>
           <div className="hero-buttons">
             <WatchButton id={id} label={series ? "Play S1 E1" : "Watch Now"} />
             <SaveButton id={id} />
@@ -113,7 +109,9 @@ export function DetailPage({ id, series = false }: { id: string; series?: boolea
   );
 }
 export function NoteDetailPage({ id }: { id: string }) {
+  const { notes, findTitle } = useCatalogue();
   const note = notes.find((n) => n.id === id);
+  const related = findTitle("nalanda");
   if (!note)
     return (
       <EmptyState
@@ -145,16 +143,17 @@ export function NoteDetailPage({ id }: { id: string }) {
       <h2>Sources & further reading</h2>
       <p>{note.source}</p>
       <div className="border-t border-border mt-8 pt-5 meta">
-        Notes are reviewed by the KATHAYAN editorial desk. This is sample content for the design
-        prototype.
+        Notes are reviewed by the KATHAYAN editorial desk. They are a starting point, not a final interpretation.
       </div>
-      <div className="mt-7">
-        <Button asChild variant="glass">
-          <Link to="/title/$id" params={{ id: "nalanda" }}>
-            Explore Nalanda
-          </Link>
-        </Button>
-      </div>
+      {related && (
+        <div className="mt-7">
+          <Button asChild variant="glass">
+            <Link to="/title/$id" params={{ id: related.id }}>
+              Explore {related.title}
+            </Link>
+          </Button>
+        </div>
+      )}
     </article>
   );
 }

@@ -1,10 +1,12 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { DetailPage } from "@/components/kathayan/detail";
 import { PageSkeleton } from "@/components/kathayan/shell";
-import { findTitle, pageHead } from "@/lib/catalogue";
+import { pageHead } from "@/lib/catalogue";
+import { titleById } from "@/lib/use-app";
+import type { AppState } from "@/lib/app-types";
 export const Route = createFileRoute("/series_/$id")({
-  loader: ({ params }) => {
-    const title = findTitle(params.id);
+  loader: ({ params, context }) => {
+    const title = titleById((context as { app: AppState }).app, params.id);
     if (!title) throw notFound();
     return title;
   },

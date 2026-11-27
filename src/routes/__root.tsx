@@ -12,8 +12,9 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { AppShell, PrototypeProvider } from "@/components/kathayan/shell";
+import { AppShell } from "@/components/kathayan/shell";
 import { Button } from "@/components/ui/button";
+import { getAppState } from "@/lib/backend";
 
 function NotFoundComponent() {
   return (
@@ -73,6 +74,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  beforeLoad: async () => ({ app: await getAppState() }),
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
@@ -134,11 +136,9 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <PrototypeProvider>
-        <AppShell>
+      <AppShell>
           <Outlet />
         </AppShell>
-      </PrototypeProvider>
     </QueryClientProvider>
   );
 }

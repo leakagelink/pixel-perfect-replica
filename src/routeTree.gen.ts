@@ -14,9 +14,11 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CollectionsRouteImport } from './routes/collections'
 import { Route as DocumentariesRouteImport } from './routes/documentaries'
 import { Route as FilmsRouteImport } from './routes/films'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as MyListRouteImport } from './routes/my-list'
 import { Route as NotesRouteImport } from './routes/notes'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as RegisterRouteImport } from './routes/register'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SeriesRouteImport } from './routes/series'
 import { Route as ShortsRouteImport } from './routes/shorts'
@@ -24,6 +26,7 @@ import { Route as NotesIdRouteImport } from './routes/notes_.$id'
 import { Route as SeriesIdRouteImport } from './routes/series_.$id'
 import { Route as TitleIdRouteImport } from './routes/title.$id'
 import { Route as WatchIdRouteImport } from './routes/watch.$id'
+import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -50,6 +53,11 @@ const FilmsRoute = FilmsRouteImport.update({
   path: '/films',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MyListRoute = MyListRouteImport.update({
   id: '/my-list',
   path: '/my-list',
@@ -63,6 +71,11 @@ const NotesRoute = NotesRouteImport.update({
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SearchRoute = SearchRouteImport.update({
@@ -100,6 +113,11 @@ const WatchIdRoute = WatchIdRouteImport.update({
   path: '/watch/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
+  id: '/api/v1/$',
+  path: '/api/v1/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -107,9 +125,11 @@ export interface FileRoutesByFullPath {
   '/collections': typeof CollectionsRoute
   '/documentaries': typeof DocumentariesRoute
   '/films': typeof FilmsRoute
+  '/login': typeof LoginRoute
   '/my-list': typeof MyListRoute
   '/notes': typeof NotesRoute
   '/profile': typeof ProfileRoute
+  '/register': typeof RegisterRoute
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/shorts': typeof ShortsRoute
@@ -117,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/series/$id': typeof SeriesIdRoute
   '/title/$id': typeof TitleIdRoute
   '/watch/$id': typeof WatchIdRoute
+  '/api/v1/$': typeof ApiV1SplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -124,9 +145,11 @@ export interface FileRoutesByTo {
   '/collections': typeof CollectionsRoute
   '/documentaries': typeof DocumentariesRoute
   '/films': typeof FilmsRoute
+  '/login': typeof LoginRoute
   '/my-list': typeof MyListRoute
   '/notes': typeof NotesRoute
   '/profile': typeof ProfileRoute
+  '/register': typeof RegisterRoute
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/shorts': typeof ShortsRoute
@@ -134,6 +157,7 @@ export interface FileRoutesByTo {
   '/series/$id': typeof SeriesIdRoute
   '/title/$id': typeof TitleIdRoute
   '/watch/$id': typeof WatchIdRoute
+  '/api/v1/$': typeof ApiV1SplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -142,9 +166,11 @@ export interface FileRoutesById {
   '/collections': typeof CollectionsRoute
   '/documentaries': typeof DocumentariesRoute
   '/films': typeof FilmsRoute
+  '/login': typeof LoginRoute
   '/my-list': typeof MyListRoute
   '/notes': typeof NotesRoute
   '/profile': typeof ProfileRoute
+  '/register': typeof RegisterRoute
   '/search': typeof SearchRoute
   '/series': typeof SeriesRoute
   '/shorts': typeof ShortsRoute
@@ -152,6 +178,7 @@ export interface FileRoutesById {
   '/series_/$id': typeof SeriesIdRoute
   '/title/$id': typeof TitleIdRoute
   '/watch/$id': typeof WatchIdRoute
+  '/api/v1/$': typeof ApiV1SplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -161,9 +188,11 @@ export interface FileRouteTypes {
     | '/collections'
     | '/documentaries'
     | '/films'
+    | '/login'
     | '/my-list'
     | '/notes'
     | '/profile'
+    | '/register'
     | '/search'
     | '/series'
     | '/shorts'
@@ -171,6 +200,7 @@ export interface FileRouteTypes {
     | '/series/$id'
     | '/title/$id'
     | '/watch/$id'
+    | '/api/v1/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -178,9 +208,11 @@ export interface FileRouteTypes {
     | '/collections'
     | '/documentaries'
     | '/films'
+    | '/login'
     | '/my-list'
     | '/notes'
     | '/profile'
+    | '/register'
     | '/search'
     | '/series'
     | '/shorts'
@@ -188,6 +220,7 @@ export interface FileRouteTypes {
     | '/series/$id'
     | '/title/$id'
     | '/watch/$id'
+    | '/api/v1/$'
   id:
     | '__root__'
     | '/'
@@ -195,9 +228,11 @@ export interface FileRouteTypes {
     | '/collections'
     | '/documentaries'
     | '/films'
+    | '/login'
     | '/my-list'
     | '/notes'
     | '/profile'
+    | '/register'
     | '/search'
     | '/series'
     | '/shorts'
@@ -205,6 +240,7 @@ export interface FileRouteTypes {
     | '/series_/$id'
     | '/title/$id'
     | '/watch/$id'
+    | '/api/v1/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -213,9 +249,11 @@ export interface RootRouteChildren {
   CollectionsRoute: typeof CollectionsRoute
   DocumentariesRoute: typeof DocumentariesRoute
   FilmsRoute: typeof FilmsRoute
+  LoginRoute: typeof LoginRoute
   MyListRoute: typeof MyListRoute
   NotesRoute: typeof NotesRoute
   ProfileRoute: typeof ProfileRoute
+  RegisterRoute: typeof RegisterRoute
   SearchRoute: typeof SearchRoute
   SeriesRoute: typeof SeriesRoute
   ShortsRoute: typeof ShortsRoute
@@ -223,6 +261,7 @@ export interface RootRouteChildren {
   SeriesIdRoute: typeof SeriesIdRoute
   TitleIdRoute: typeof TitleIdRoute
   WatchIdRoute: typeof WatchIdRoute
+  ApiV1SplatRoute: typeof ApiV1SplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -262,6 +301,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FilmsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/my-list': {
       id: '/my-list'
       path: '/my-list'
@@ -281,6 +327,13 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/search': {
@@ -332,6 +385,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WatchIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/$': {
+      id: '/api/v1/$'
+      path: '/api/v1/$'
+      fullPath: '/api/v1/$'
+      preLoaderRoute: typeof ApiV1SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -341,9 +401,11 @@ const rootRouteChildren: RootRouteChildren = {
   CollectionsRoute: CollectionsRoute,
   DocumentariesRoute: DocumentariesRoute,
   FilmsRoute: FilmsRoute,
+  LoginRoute: LoginRoute,
   MyListRoute: MyListRoute,
   NotesRoute: NotesRoute,
   ProfileRoute: ProfileRoute,
+  RegisterRoute: RegisterRoute,
   SearchRoute: SearchRoute,
   SeriesRoute: SeriesRoute,
   ShortsRoute: ShortsRoute,
@@ -351,6 +413,7 @@ const rootRouteChildren: RootRouteChildren = {
   SeriesIdRoute: SeriesIdRoute,
   TitleIdRoute: TitleIdRoute,
   WatchIdRoute: WatchIdRoute,
+  ApiV1SplatRoute: ApiV1SplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
