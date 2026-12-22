@@ -51,6 +51,8 @@ describe("KATHAYAN database", () => {
     const founder = store.loginAccount({ email: "founder@kathayan.in", password: "local-test-pass" });
     expect(founder.ok).toBe(true);
     if (!founder.ok) return;
+    const desk = store.readAdmin(founder.token);
+    expect(desk.forbidden).toBe(false);
     const editor = store.registerAccount({
       email: "editor@kathayan.in",
       password: "editor-pass",

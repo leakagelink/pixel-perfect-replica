@@ -880,7 +880,7 @@ export function readAdmin(token?: string) {
     })),
     receipts: db
       .prepare(
-        "SELECT billing_receipts.id, users.email, product_id, status, created_at FROM billing_receipts JOIN users ON users.id = billing_receipts.user_id ORDER BY created_at DESC LIMIT 20",
+        "SELECT billing_receipts.id, users.email, billing_receipts.product_id, billing_receipts.status, billing_receipts.created_at FROM billing_receipts JOIN users ON users.id = billing_receipts.user_id ORDER BY billing_receipts.created_at DESC LIMIT 20",
       )
       .all(),
     tickets: db.prepare("SELECT id, email, message, status, created_at FROM support_tickets ORDER BY created_at DESC LIMIT 20").all(),
